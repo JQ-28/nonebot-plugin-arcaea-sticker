@@ -1,19 +1,16 @@
-import math
+import base64
 from pathlib import Path
-from typing import Optional, Union, Dict
-from contextlib import asynccontextmanager
+from typing import Optional, Dict
 
 from nonebot import logger, require
-from playwright.async_api import Page, Route, Request
 import anyio
 import jinja2
-from yarl import URL
 
 require("nonebot_plugin_htmlrender")
 from nonebot_plugin_htmlrender import get_new_page
 
 from .config import FONT_DIR, RESOURCE_DIR, PLUGIN_DIR
-from .models import StickerInfo, StickerText
+from .models import StickerInfo
 from .text import TextSizeCalculator
 from .resource import ResourceManager
 
@@ -22,7 +19,6 @@ DEFAULT_HEIGHT = 256
 DEFAULT_STROKE_WIDTH = 9
 DEFAULT_LINE_SPACING = 1.3
 DEFAULT_STROKE_COLOR = "#ffffff"
-ROUTER_BASE_URL = "https://arcaea.nonebot/"
 TEMPLATES_DIR = PLUGIN_DIR / "templates"
 
 class ImageRenderer:
@@ -39,27 +35,48 @@ class ImageRenderer:
             max_width=DEFAULT_WIDTH,
             max_height=DEFAULT_HEIGHT
         )
+        # 缓存 base64 编码的字体，避免重复加载
+        self._font_base64_cache = {}
     
-    def to_router_url(self, path: Union[str, Path]) -> str:
-        """把本地路径转成路由URL"""
-        if not isinstance(path, Path):
-            path = Path(path)
-        
-        # 不再使用 relative_to，直接使用文件名
-        url = f"{ROUTER_BASE_URL}{path.name}".replace("\\", "/")
-        return url
+    async def file_to_base64_url(self, path: Path, mime_type: str) -> str:
+        """将文件转换为 base64 data URL - Python 3.12+ 兼容方案"""
+        try:
+            data = await anyio.Path(path).read_bytes()
+            b64_data = base64.b64encode(data).decode('utf-8')
+            data_url = f"data:{mime_type};base64,{b64_data}"
+            logger.debug(f"文件转换: {path.name} -> base64 ({len(data)} bytes)")
+            return data_url
+        except Exception as e:
+            logger.error(f"文件转换失败 {path}: {e}")
+            raise
+    
+    async def get_font_base64(self, font_path: Path) -> str:
+        """获取字体的 base64 编码（带缓存）"""
+        font_name = font_path.name
+        if font_name not in self._font_base64_cache:
+            self._font_base64_cache[font_name] = await self.file_to_base64_url(
+                font_path, "font/ttf"
+            )
+        return self._font_base64_cache[font_name]
     
     async def render_svg(self, info: StickerInfo, text: str, **params) -> str:
-        """渲染SVG模板"""
+        """渲染SVG模板 - 使用 base64 内嵌资源"""
         try:
-            # 使用新的 get_render_params 方法获取渲染参数
             render_params = info.get_render_params(text, **params)
             
-            # 添加其他必要参数
+            image_path = info.get_image_path(RESOURCE_DIR)
+            font_path = FONT_DIR / "YurukaFangTang.ttf"
+            
+            logger.debug(f"资源路径 - 图片: {image_path}, 字体: {font_path}")
+            
+            # 转换为 base64
+            image_base64 = await self.file_to_base64_url(image_path, "image/png")
+            font_base64 = await self.get_font_base64(font_path)
+            
             template_params = {
                 "id": hash(info.img),
-                "image": self.to_router_url(info.get_image_path(RESOURCE_DIR)),
-                "font": self.to_router_url(FONT_DIR / "YurukaFangTang.ttf"),
+                "image": image_base64,
+                "font": font_base64,
                 "width": DEFAULT_WIDTH,
                 "height": DEFAULT_HEIGHT,
                 "line_spacing": params.get("line_spacing", DEFAULT_LINE_SPACING),
@@ -67,7 +84,9 @@ class ImageRenderer:
             }
             
             template = self.env.get_template("sticker.svg.jinja")
-            return await template.render_async(**template_params)
+            svg_content = await template.render_async(**template_params)
+            logger.debug(f"SVG渲染成功, 大小: {len(svg_content)} 字符")
+            return svg_content
         except Exception as e:
             logger.exception("SVG渲染失败")
             raise RuntimeError(f"SVG渲染失败: {e}")
@@ -75,15 +94,21 @@ class ImageRenderer:
     async def render_to_png(self, svg: str) -> bytes:
         """将SVG渲染为PNG"""
         try:
-            async with get_routed_page(svg) as page:
+            async with get_new_page(
+                viewport={'width': DEFAULT_WIDTH, 'height': DEFAULT_HEIGHT, 'deviceScaleFactor': 2}
+            ) as page:
+                await page.set_content(svg, wait_until="load")
                 element = await page.query_selector("svg")
                 if not element:
                     raise ValueError("无法找到SVG元素")
-                return await element.screenshot(
+                
+                screenshot = await element.screenshot(
                     type="png",
                     omit_background=True,
                     scale="device"
                 )
+                logger.debug(f"PNG渲染成功, 大小: {len(screenshot)} bytes")
+                return screenshot
         except Exception as e:
             logger.exception("PNG渲染失败")
             raise RuntimeError(f"PNG渲染失败: {e}")
@@ -114,43 +139,6 @@ class ImageRenderer:
 
 renderer = ImageRenderer(TEMPLATES_DIR)
 resource_manager = ResourceManager(RESOURCE_DIR)
-
-async def file_router(route: Route, request: Request):
-    """文件路由处理"""
-    try:
-        url = URL(request.url)
-        filename = url.path.split('/')[-1]
-        
-        search_paths = [
-            RESOURCE_DIR / filename,
-            FONT_DIR / filename,
-            PLUGIN_DIR / "img" / filename,
-            PLUGIN_DIR / "fonts" / filename,
-        ]
-        
-        for path in search_paths:
-            if path.exists():
-                data = await anyio.Path(path).read_bytes()
-                await route.fulfill(body=data)
-                return
-                
-        raise FileNotFoundError(f"File not found: {filename}")
-    except Exception as e:
-        logger.exception(f"File loading error: {e}")
-        await route.abort()
-
-@asynccontextmanager
-async def get_routed_page(initial_html: Optional[str] = None):
-    """获取带路由的页面"""
-    async with get_new_page(
-        viewport={'width': DEFAULT_WIDTH, 'height': DEFAULT_HEIGHT, 'deviceScaleFactor': 2}
-    ) as page:
-        await page.route(f"{ROUTER_BASE_URL}**/*", file_router)
-        
-        if initial_html:
-            await page.set_content(initial_html)
-        
-        yield page
 
 async def generate_sticker_image(
     info: StickerInfo,

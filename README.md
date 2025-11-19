@@ -5,7 +5,7 @@
 _✨ 基于 NoneBot2 的 Arcaea 表情包生成插件 ✨_
 
 <p align="center">
-  <img src="https://img.shields.io/badge/python-3.8+-blue.svg" alt="python">
+  <img src="https://img.shields.io/badge/python-3.8--3.12+-blue.svg" alt="python">
   <a href="https://pypi.python.org/pypi/nonebot-plugin-arcaea-sticker">
     <img src="https://img.shields.io/pypi/v/nonebot-plugin-arcaea-sticker.svg" alt="pypi">
   </a>
@@ -112,7 +112,7 @@ arc eto "Ciallo～(∠・ω<)⌒☆" -s 30 -c #fdae92 -r -28 -x 120 -y 80  # 组
 
 ## 🔧 依赖
 
-- Python 3.8+
+- Python 3.8+ (已测试支持 3.8 - 3.12)
 - NoneBot2 >= 2.0.0
 - nonebot-plugin-alconna（跨平台支持）
 - nonebot-plugin-htmlrender

@@ -7,9 +7,10 @@ import nonebot_plugin_localstore as store
 
 from pydantic import BaseModel
 
-PLUGIN_DIR = Path(__file__).parent
-RESOURCE_DIR = PLUGIN_DIR / "img"
-FONT_DIR = PLUGIN_DIR / "fonts"
+# 使用 resolve() 确保获取绝对路径，兼容 Python 3.12+
+PLUGIN_DIR = Path(__file__).parent.resolve()
+RESOURCE_DIR = (PLUGIN_DIR / "img").resolve()
+FONT_DIR = (PLUGIN_DIR / "fonts").resolve()
 DATA_DIR = store.get_plugin_data_dir() / "arcaea_sticker"
 
 def ensure_data_dir():
