@@ -20,22 +20,33 @@ class HelpRenderer:
     
     async def render_help_svg(self) -> str:
         """渲染帮助SVG"""
-        params = {
-            "font": renderer.to_router_url(FONT_DIR / "YurukaFangTang.ttf"),
-        }
-        return await self.template.render_async(**params)
+        try:
+            font_path = FONT_DIR / "YurukaFangTang.ttf"
+            font_base64 = await renderer.get_font_base64(font_path)
+            params = {
+                "font": font_base64,
+            }
+            return await self.template.render_async(**params)
+        except Exception as e:
+            logger.error(f"渲染帮助SVG失败: {e}")
+            raise
     
     async def render_to_png(self, svg: str) -> bytes:
         """将SVG渲染为PNG"""
-        async with get_new_page(viewport={'width': 800, 'height': 750, 'deviceScaleFactor': 2}) as page:
-            await page.set_content(svg)
-            element = await page.query_selector("svg")
-            if not element:
-                raise ValueError("无法找到SVG元素")
-            return await element.screenshot(
-                type="png",
-                omit_background=True
-            )
+        try:
+            async with get_new_page(viewport={'width': 1200, 'height': 750, 'deviceScaleFactor': 2}) as page:
+                await page.set_content(svg, wait_until="load")
+                element = await page.query_selector("svg")
+                if not element:
+                    raise ValueError("无法找到SVG元素")
+                return await element.screenshot(
+                    type="png",
+                    omit_background=True,
+                    scale="device"
+                )
+        except Exception as e:
+            logger.error(f"渲染帮助PNG失败: {e}")
+            raise
 
 help_renderer = HelpRenderer()
 
@@ -103,4 +114,4 @@ HELP_TEXT = """Arcaea 表情包生成器
   arc random 摸鱼中...                    # 随机角色
 
 Made with love by JQ-28
-""" 
+"""
