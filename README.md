@@ -14,7 +14,7 @@ _✨ 基于 NoneBot2 的 Arcaea 表情包生成插件 ✨_
 </p>
 
 <p align="center">
-  <a href="https://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=sy5x0Bv8IJoMVviC3dRbXTVD9zLdpitx&authKey=OPfY0G2zfQwDQJmf5xV5cqJq7c6%2Beg1cqiCF%2BDHsSFEaGscmeo5ALIdyJ%2BYZmoJb&noverify=0&group_code=1061878042">
+  <a href="https://qun.qq.com/universal-share/share?ac=1&authKey=fml2EKUbhWbkkLb8Rcw5tFpAXk7I2m5jJd7UZIvKxCfuSK1FHkx/iwHgjPUogTrq&busi_data=eyJncm91cENvZGUiOiIxMDYxODc4MDQyIiwidG9rZW4iOiIvUHBUU0hUK2ZTQ2FMVDVLdGlZSzk2T1JBZFZHTzhLU1VWbE9KTnZlekRkN0RSV1JHZ2VEZ0RPc3F5SmVyWVlYIiwidWluIjoiNDgwMzUyNzE2In0=&data=OkniESKk4TQNtubzqRbWzaJWtbzz569v9FrBvmuGBEJIav1LrGWJ1K33EnwBPLqCGL1SfVBzR9DCcgPEkS9zqsUXXE_BvsgGRjIkfx0NuCs&svctype=5&tempid=h5_group_info">
     <img src="https://img.shields.io/badge/QQ群-1061878042-pink" alt="QQ Chat Group">
   </a>
   <a href="./LICENSE">
