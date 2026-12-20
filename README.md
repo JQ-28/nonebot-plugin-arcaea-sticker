@@ -14,8 +14,8 @@ _✨ 基于 NoneBot2 的 Arcaea 表情包生成插件 ✨_
 </p>
 
 <p align="center">
-  <a href="https://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=sy5x0Bv8IJoMVviC3dRbXTVD9zLdpitx&authKey=OPfY0G2zfQwDQJmf5xV5cqJq7c6%2Beg1cqiCF%2BDHsSFEaGscmeo5ALIdyJ%2BYZmoJb&noverify=0&group_code=806446119">
-    <img src="https://img.shields.io/badge/QQ群-806446119-pink" alt="QQ Chat Group">
+  <a href="https://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=sy5x0Bv8IJoMVviC3dRbXTVD9zLdpitx&authKey=OPfY0G2zfQwDQJmf5xV5cqJq7c6%2Beg1cqiCF%2BDHsSFEaGscmeo5ALIdyJ%2BYZmoJb&noverify=0&group_code=1061878042">
+    <img src="https://img.shields.io/badge/QQ群-1061878042-pink" alt="QQ Chat Group">
   </a>
   <a href="./LICENSE">
     <img src="https://img.shields.io/github/license/JQ-28/nonebot-plugin-arcaea-sticker.svg" alt="license">
